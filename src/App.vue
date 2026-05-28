@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
+import AccountingDashboard from './components/AccountingDashboard.vue'
 </script>
 
 <template>
-  <HelloWorld />
+  <AccountingDashboard />
 </template>
