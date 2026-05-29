@@ -8,31 +8,70 @@ export type EntryId = string
 
 export interface AccountUser {
   id: string
+  email?: string
   displayName: string
   createdAt: string
+  updatedAt?: string
+  voucherDirectoryName?: string
+  voucherDirectoryHandle?: unknown
 }
 
 export interface EntryCategory {
   id: string
+  userId?: string | null
   name: string
   kind: EntryKind
   isDefault: boolean
   createdAt: string
+  updatedAt?: string
+  deletedAt?: string | null
 }
 
 export interface CurrencyOption {
   code: CurrencyCode
+  userId?: string | null
   name: string
   symbol: string
   isDefault: boolean
   createdAt: string
+  updatedAt?: string
+  deletedAt?: string | null
 }
 
 export interface VoucherImage {
   id: string
   name: string
   type: string
-  dataUrl: string
+  dataUrl?: string | null
+  url?: string
+  localUrl?: string
+}
+
+export interface VoucherFile {
+  id: string
+  userId?: string
+  entryId?: string
+  fileName: string
+  mimeType: string
+  sizeBytes: number
+  downloadUrl?: string
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string | null
+}
+
+export interface LocalVoucherFile {
+  id: string
+  entryId: string
+  userEmail: string
+  fileName: string
+  storedName?: string
+  mimeType: string
+  sizeBytes: number
+  fileHandle?: unknown
+  localPath?: string
+  directoryPath?: string
+  updatedAt: string
 }
 
 export interface AccountingEntry {
@@ -47,6 +86,7 @@ export interface AccountingEntry {
   voucher?: VoucherImage
   createdAt: string
   updatedAt: string
+  deletedAt?: string | null
 }
 
 export interface EntryDraft {

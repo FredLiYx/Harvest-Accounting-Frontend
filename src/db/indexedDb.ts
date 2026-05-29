@@ -6,16 +6,18 @@ import type {
   CurrencyOption,
   EntryCategory,
   EntryId,
+  LocalVoucherFile,
 } from '../types/accounting'
 
 const DB_NAME = 'harvest-accounting'
-const DB_VERSION = 2
+const DB_VERSION = 4
 
 const STORES = {
   entries: 'entries',
   categories: 'categories',
   currencies: 'currencies',
   users: 'users',
+  vouchers: 'vouchers',
 } as const
 
 let dbPromise: Promise<IDBDatabase> | null = null
@@ -58,8 +60,10 @@ export const openHarvestDb = () => {
       categories?.createIndex('kind', 'kind', { unique: false })
 
       createStore(db, STORES.currencies, { keyPath: 'code' })
-
       createStore(db, STORES.users, { keyPath: 'id' })
+      const vouchers = createStore(db, STORES.vouchers, { keyPath: 'id' })
+      vouchers?.createIndex('entryId', 'entryId', { unique: false })
+      vouchers?.createIndex('userEmail', 'userEmail', { unique: false })
     }
 
     request.onsuccess = () => resolve(request.result)
@@ -82,10 +86,34 @@ const put = async <T>(storeName: string, value: T) => {
   await transactionDone(transaction)
 }
 
+const putMany = async <T>(storeName: string, values: T[]) => {
+  if (values.length === 0) {
+    return
+  }
+
+  const db = await openHarvestDb()
+  const transaction = db.transaction(storeName, 'readwrite')
+  const store = transaction.objectStore(storeName)
+  values.forEach((value) => store.put(value))
+  await transactionDone(transaction)
+}
+
 const remove = async (storeName: string, id: string) => {
   const db = await openHarvestDb()
   const transaction = db.transaction(storeName, 'readwrite')
   transaction.objectStore(storeName).delete(id)
+  await transactionDone(transaction)
+}
+
+const removeMany = async (storeName: string, ids: string[]) => {
+  if (ids.length === 0) {
+    return
+  }
+
+  const db = await openHarvestDb()
+  const transaction = db.transaction(storeName, 'readwrite')
+  const store = transaction.objectStore(storeName)
+  ids.forEach((id) => store.delete(id))
   await transactionDone(transaction)
 }
 
@@ -103,6 +131,10 @@ export const seedDefaults = async () => {
 
   if (categories.length === 0) {
     defaultCategories.forEach((category) => categoryStore.put(category))
+  } else {
+    categories
+      .filter((category) => category.id === 'income-borrow' && category.isDefault)
+      .forEach((category) => categoryStore.delete(category.id))
   }
 
   if (currencies.length === 0) {
@@ -113,7 +145,7 @@ export const seedDefaults = async () => {
   if (users.length === 0) {
     userStore.put({
       id: 'local-user',
-      displayName: '本机用户',
+      displayName: '本地用户',
       createdAt: new Date().toISOString(),
     })
   }
@@ -124,13 +156,22 @@ export const seedDefaults = async () => {
 export const accountingDb = {
   getEntries: () => getAll<AccountingEntry>(STORES.entries),
   saveEntry: (entry: AccountingEntry) => put(STORES.entries, entry),
+  saveEntries: (entries: AccountingEntry[]) => putMany(STORES.entries, entries),
   deleteEntry: (id: EntryId) => remove(STORES.entries, id),
+  deleteEntries: (ids: EntryId[]) => removeMany(STORES.entries, ids),
   getCategories: () => getAll<EntryCategory>(STORES.categories),
   saveCategory: (category: EntryCategory) => put(STORES.categories, category),
+  saveCategories: (categories: EntryCategory[]) => putMany(STORES.categories, categories),
   deleteCategory: (id: string) => remove(STORES.categories, id),
+  deleteCategories: (ids: string[]) => removeMany(STORES.categories, ids),
   getCurrencies: () => getAll<CurrencyOption>(STORES.currencies),
   saveCurrency: (currency: CurrencyOption) => put(STORES.currencies, currency),
+  saveCurrencies: (currencies: CurrencyOption[]) => putMany(STORES.currencies, currencies),
   deleteCurrency: (code: string) => remove(STORES.currencies, code),
+  deleteCurrencies: (codes: string[]) => removeMany(STORES.currencies, codes),
   getUsers: () => getAll<AccountUser>(STORES.users),
   saveUser: (user: AccountUser) => put(STORES.users, user),
+  getVouchers: () => getAll<LocalVoucherFile>(STORES.vouchers),
+  saveVoucher: (voucher: LocalVoucherFile) => put(STORES.vouchers, voucher),
+  deleteVoucher: (id: string) => remove(STORES.vouchers, id),
 }

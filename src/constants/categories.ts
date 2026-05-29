@@ -6,7 +6,6 @@ export const defaultCategories: EntryCategory[] = [
   { id: 'income-salary', name: '工资', kind: 'income', isDefault: true, createdAt: now },
   { id: 'income-bonus', name: '奖金', kind: 'income', isDefault: true, createdAt: now },
   { id: 'income-loan', name: '贷款', kind: 'income', isDefault: true, createdAt: now },
-  { id: 'income-borrow', name: '借款', kind: 'income', isDefault: true, createdAt: now },
   { id: 'expense-food', name: '餐饮', kind: 'expense', isDefault: true, createdAt: now },
   { id: 'expense-entertainment', name: '娱乐', kind: 'expense', isDefault: true, createdAt: now },
   { id: 'expense-rent', name: '房租', kind: 'expense', isDefault: true, createdAt: now },
